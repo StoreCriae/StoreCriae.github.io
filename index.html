@@ -9,13 +9,13 @@ try { theme = localStorage.getItem('criae-theme') || theme } catch {}
 document.documentElement.dataset.theme = theme
 </script>
 <link rel="stylesheet" href="estilo.css">
-<script defer src="catalogo.js"></script><script defer src="drive.js"></script><script defer src="site.js"></script>
+<script defer src="catalogo.js"></script><script defer src="drive.js"></script><script defer src="produtos.js"></script><script defer src="site.js"></script>
 </head>
 <body id="inicio">
 <header><div class="wrap bar">
 <a href="#inicio"><img src="logo.png" width="151" alt="Criaê"></a>
 <nav><a href="#inicio">Início</a><a href="#catalogo">Catálogo</a><a href="#sobre">Sobre a Criaê</a><a href="#duvidas">Dúvidas</a></nav>
-<div class="actions"><button id="theme" aria-label="Alternar tema"></button><button id="saved" aria-label="Ver favoritos" title="Favoritos" data-icon="heart"></button><a class="pill purple" data-social="whatsapp" data-icon="whatsapp" aria-label="Falar pelo WhatsApp">WhatsApp</a><button id="menu" aria-label="Menu" aria-expanded="false" data-icon="menu"></button></div>
+<div class="actions"><button id="theme" aria-label="Alternar tema"></button><button id="cart" data-icon="cart" aria-label="Abrir carrinho"><span hidden></span></button><button id="saved" aria-label="Ver favoritos" title="Favoritos" data-icon="heart"></button><a class="pill purple" data-social="whatsapp" data-icon="whatsapp" aria-label="Falar pelo WhatsApp">WhatsApp</a><button id="menu" aria-label="Menu" aria-expanded="false" data-icon="menu"></button></div>
 </div></header>
 <main>
 <section class="hero"><div class="wrap scene">
@@ -34,17 +34,26 @@ document.documentElement.dataset.theme = theme
 </div></div></section>
 <section class="wrap catalog" id="catalogo">
 <div class="title"><h2>Catálogo</h2><label class="search" data-icon="search"><input id="query" aria-label="Buscar produtos" placeholder="Buscar produtos..." type="search"></label></div>
-<div class="filters"><button data-icon="grid" aria-pressed="true">Todos</button><button data-icon="cube">Avulsos</button><button data-icon="layers">Coleções</button><button data-icon="spark">Personalizáveis</button></div>
+<div class="filters"><button data-icon="grid" aria-pressed="true">Todos</button><button data-icon="cube">Avulsos</button><button data-icon="layers">Coleções</button><button data-icon="spark">Personalizáveis</button><button data-icon="heart">Favoritos</button><select id="sort" aria-label="Ordenar produtos">
+<option value="">Ordem do catálogo</option>
+<option value="az">Nome A–Z</option><option value="za">Nome Z–A</option>
+<option value="low">Menor preço</option><option value="high">Maior preço</option>
+</select>
+</div>
 <div id="groups"></div><div id="grid" aria-live="polite"></div>
 </section>
 <section class="info"><div class="wrap columns">
 <div id="sobre"><h2>Sobre a Criaê</h2><p>Somos uma loja 100% online de produtos em impressão 3D. Criamos peças avulsas, coleções e presentes personalizados com seu nome ou sua marca.</p><p id="shipping"></p><a class="pill purple" data-social="whatsapp" data-icon="whatsapp" aria-label="Falar pelo WhatsApp">WhatsApp</a></div>
 <div id="duvidas"><h2>Dúvidas</h2>
-<details><summary>Como fazer um pedido?</summary>Abra o produto, escolha a quantidade e toque em “Pedir pelo WhatsApp”. Envie a mensagem pronta para confirmar disponibilidade, entrega e pagamento.</details>
-<details><summary>Como funciona o atacado?</summary>Cada produto tem uma quantidade mínima. Ao atingir essa quantidade do mesmo item, o preço de atacado vale para todas as unidades.</details>
+<details><summary>Como fazer um pedido?</summary>Abra o produto, escolha a quantidade e toque em “Pedir pelo WhatsApp” ou adicione as peças ao carrinho e envie o pedido completo. Envie a mensagem pronta para confirmar disponibilidade, entrega e pagamento.</details>
+<details><summary>Como funciona o atacado?</summary>Cada produto tem uma quantidade mínima. Ao atingir essa quantidade do mesmo item, o preço de atacado vale para todas as unidades. Se houver promoção, aplicamos o menor preço disponível, sem acumular descontos.</details>
 <details><summary>Posso incluir um nome ou logo?</summary>Escolha um item em Personalizáveis e informe o nome ou envie a arte pelo WhatsApp. Confirme o valor final antes de encomendar.</details>
 </div></div></section>
 </main>
 <footer class="wrap"><img src="logo.png" width="108" alt="Criaê"><a data-social="whatsapp">WhatsApp</a><a data-social="instagram">Instagram</a><a data-social="tiktok">TikTok</a><a data-social="facebook">Facebook</a></footer>
 <dialog><button class="close" aria-label="Fechar" data-icon="close"></button><div id="content"></div></dialog>
+<dialog id="viewer" aria-label="Fotos do produto">
+<button class="close" aria-label="Fechar imagem" data-icon="close"></button>
+<button id="prev" aria-label="Foto anterior">‹</button><div id="fullPhoto"></div><button id="next" aria-label="Próxima foto">›</button>
+<span id="counter"></span></dialog>
 </body></html>

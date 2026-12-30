@@ -1,6 +1,8 @@
 const $ = s => document.querySelector(s)
 const whatsapp='https://wa.me/'+loja.whatsapp.replace(/\D/g,'')
 const paths = {
+ cart:'M2 3h3l3 13h11l3-9H6M11 20a1.4 1.4 0 1 1-2.8 0 1.4 1.4 0 1 1 2.8 0M20 20a1.4 1.4 0 1 1-2.8 0 1.4 1.4 0 1 1 2.8 0',
+ expand:'M9 4H4v5M15 4h5v5M4 15v5h5M20 15v5h-5',
  moon:'M20.8 14A9.3 9.3 0 0 1 10 3.2 9.2 9.2 0 1 0 20.8 14Z',
  sun:'M17 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0M12 1v2m0 18v2M1 12h2m18 0h2M4 4l1.5 1.5m13 13L20 20M20 4l-1.5 1.5m-13 13L4 20',
  whatsapp:'M3 21l1.3-4.7A9.5 9.5 0 1 1 8 20z M8 7q-2 2 1.5 6t6.5 3l1-2-3-1.5-1.2 1Q10 12 9.8 10L11 9 9.5 6.7Z',
@@ -46,7 +48,7 @@ $('.close').onclick=()=>dialog.close()
 dialog.onclick=e=>{if(e.target===dialog)dialog.close()}
 const money=n=>n.toLocaleString('pt-BR',{style:'currency',currency:'BRL'})
 const escapeHTML=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;')
-const normalize=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'')
+const {listar,oferta,valor}=produtosUI
 const pictures=p=>(p.fotos||[p.foto]).filter(driveImages.valid)
 function photo(p,index=0){
  const img=new Image()
@@ -59,7 +61,13 @@ function photo(p,index=0){
  driveImages.load(img,links[index],()=>img.replaceWith(placeholder))
  return img
 }
-const wholesale=p=>`Atacado: ${money(p.atacado)} cada • ${p.minimo}+ un.`
+const brl=cents=>money(cents/100)
+const saleEnd=p=>oferta(p)?.ate?'Até '+new Date(p.desconto.ate).toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo',dateStyle:'short',timeStyle:'short'})+' (Brasília)':''
+function prices(p){
+ const deal=oferta(p)
+ return (deal?'<del>'+money(p.preco)+'</del> ':'')+'<b class="price">'+money(deal?.preco??p.preco)+'</b>'
+}
+const wholesale=p=>oferta(p)?.preco<=p.atacado?'Promoção válida para qualquer quantidade': `Atacado: ${money(p.atacado)} cada • ${p.minimo}+ un.`
 let favorites=new Set(),category=0,group=''
 try{favorites=new Set(JSON.parse(localStorage.getItem('criae-favoritos')||'[]'))}catch{}
 const tabs=document.querySelectorAll('.filters button')
@@ -74,6 +82,7 @@ function select(index){
 tabs.forEach((b,i)=>b.onclick=()=>select(i))
 $('#saved').onclick=()=>{$('#query').value='';select(category===4?0:4);$('#catalogo').scrollIntoView()}
 $('#query').oninput=render
+$('#sort').onchange=render
 function render(){
  const groups=$('#groups'),grid=$('#grid')
  groups.replaceChildren()
@@ -86,14 +95,13 @@ function render(){
    groups.append(b)
   }
  }
- const term=normalize($('#query').value.trim())
+ const term=$('#query').value.trim()
  grid.replaceChildren()
- products.forEach(p=>{
+ listar(products,term,$('#sort').value).forEach(p=>{
   const liked=favorites.has(p.nome)
   if(![true,!p.colecao,p.colecao&&(!group||group===p.colecao),p.personalizar,liked][category])return
-  if(!normalize([p.nome,p.colecao,p.descricao].join(' ')).includes(term))return
   const card=document.createElement('article')
-  card.innerHTML=`<button class="product"><div class="photo"></div><h3>${escapeHTML(p.nome)}</h3><b class="price">${money(p.preco)}</b><small>${wholesale(p)}</small></button><button aria-label="Favoritar ${escapeHTML(p.nome)}" aria-pressed="${liked}" class="like">${icon('heart')}</button>`
+  card.innerHTML=`<button class="product"><div class="photo">${oferta(p)?'<span class="sale">Oferta</span>':''}</div><h3>${escapeHTML(p.nome)}</h3>${prices(p)}<small>${wholesale(p)}</small></button><button aria-label="Favoritar ${escapeHTML(p.nome)}" aria-pressed="${liked}" class="like">${icon('heart')}</button>`
   card.querySelector(".photo").append(photo(p))
   card.firstChild.onclick=()=>show(p)
   card.lastChild.onclick=()=>{
@@ -105,58 +113,174 @@ function render(){
  })
  if(!grid.children.length)grid.innerHTML='<p class="empty">'+(category===4&&!term?'Toque no coração de um produto para salvá-lo aqui.':'Nenhum produto encontrado.')+'</p>'
 }
+const viewer=$('#viewer')
+let refreshDetails=()=>{}
+function gallery(p){
+ const links=pictures(p)
+ const main=$('#mainPhoto'),strip=$('#photos')
+ let index=0
+ function display(i){
+  index=links.length?(i+links.length)%links.length:0
+  main.replaceChildren(photo(p,index))
+  if(links.length){
+   const zoom=document.createElement('button')
+   zoom.className='zoom'
+   zoom.setAttribute('aria-label','Ampliar foto em tela cheia')
+   zoom.innerHTML=icon('expand')
+   zoom.onclick=()=>{
+    full(index)
+    viewer.showModal()
+   }
+   main.append(zoom)
+  }
+  Array.from(strip.children).forEach((button,j)=>button.setAttribute('aria-pressed',j===index))
+ }
+ function full(i){
+  index=links.length?(i+links.length)%links.length:0
+  $('#fullPhoto').replaceChildren(photo(p,index))
+  $('#counter').textContent=(index+1)+' / '+links.length
+ }
+ if(links.length>1)links.forEach((_,i)=>{
+  const button=document.createElement('button')
+  button.setAttribute('aria-label',`Foto ${i+1} de ${links.length}`)
+  button.append(photo(p,i))
+  button.onclick=()=>display(i)
+  strip.append(button)
+ })
+ $('#prev').hidden=$('#next').hidden=links.length<2
+ $('#prev').onclick=()=>full(index-1)
+ $('#next').onclick=()=>full(index+1)
+ viewer.onkeydown=e=>{
+  if(e.key==='ArrowLeft')full(index-1)
+  if(e.key==='ArrowRight')full(index+1)
+ }
+ viewer.querySelector('.close').onclick=()=>viewer.close()
+ viewer.onclose=()=>display(index)
+ display(0)
+}
+const cart=new Map()
+let headerVisible=true
+function positionCart(){
+ $('#cart').classList.toggle('float',!headerVisible&&cart.size>0)
+}
+new IntersectionObserver(([entry])=>{
+ headerVisible=entry.isIntersecting
+ positionCart()
+}).observe($('header'))
+const limit=n=>Math.min(99999,Math.max(1,Math.floor(Number(n)||1)))
+try{
+ const saved=new Map(JSON.parse(localStorage.getItem('criae-cart')||'[]'))
+ for(const p of products)if(saved.has(p.nome))cart.set(p,limit(saved.get(p.nome)))
+}catch{}
+function saveCart(){
+ positionCart()
+ const count=[...cart.values()].reduce((sum,n)=>sum+n,0)
+ $('#cart span').hidden=!count
+ $('#cart span').textContent=count>99?'99+':count
+ $('#cart').setAttribute('aria-label',`Carrinho, ${count} itens`)
+ try{localStorage.setItem('criae-cart',JSON.stringify([...cart].map(([p,n])=>[p.nome,n])))}catch{}
+}
+function step(container,qty,update){
+ container.innerHTML='<button aria-label="Diminuir">−</button><input aria-label="Quantidade" type="number" min="1" max="99999"><button aria-label="Aumentar">+</button>'
+ const input=container.querySelector('input')
+ input.value=qty
+ input.oninput=()=>{
+  if(input.value!=='')input.value=limit(input.value)
+  update(limit(input.value))
+ }
+ input.onblur=()=>{if(!input.value)input.value=1}
+ container.firstChild.onclick=()=>{input.value--;input.oninput()}
+ container.lastChild.onclick=()=>{input.value++;input.oninput()}
+}
+const actions=`<a class="pill purple" id="contact" target="_blank" rel="noopener">${icon('whatsapp')} Pedir pelo WhatsApp</a><button id="copy">Copiar pedido</button>`
+function order(entries){
+ let total=0
+ const lines=entries.map(([p,n])=>{
+  const cost=valor(p,n)
+  total+=cost.total
+  return `• ${n} × ${p.nome} — ${brl(cost.unidade)} cada (${cost.tipo}) = ${brl(cost.total)}`
+ })
+ const message=['Olá, Criaê! Gostaria de pedir:',...lines,'','Subtotal: '+brl(total),
+  entries.some(([p])=>p.personalizar)?'Podem confirmar personalização, disponibilidade e frete?':'Podem confirmar disponibilidade e frete?'].join('\n')
+ $('#total').textContent=brl(total)
+ $('#contact').href=whatsapp+'?text='+encodeURIComponent(message)
+ const copy=$('#copy')
+ copy.textContent='Copiar pedido'
+ $('#manual')?.remove()
+ copy.onclick=async()=>{
+  try{await navigator.clipboard.writeText(message);copy.textContent='Pedido copiado!'}
+  catch{
+   const field=$('#manual')||document.createElement('textarea')
+   field.id='manual';field.value=message;field.readOnly=true;copy.after(field);field.select()
+   copy.textContent='Selecione e copie o pedido'
+  }
+ }
+}
+function openDialog(label){
+ dialog.setAttribute('aria-label',label)
+ if(!dialog.open)dialog.showModal()
+ dialog.scrollTop=0
+ dialog.querySelector('.close').focus({preventScroll:true})
+}
 function show(p){
  $('#content').innerHTML=`<div class="detail"><div class="gallery"><div id="mainPhoto"></div><div id="photos"></div></div><div class="pad">
  <small>${escapeHTML(p.colecao||'Avulso')}${p.personalizar?' · Personalizável':''}</small>
  <h2>${escapeHTML(p.nome)}</h2><p>${escapeHTML(p.descricao)}</p>
- Varejo: <b>${money(p.preco)}</b> por unidade<small>${wholesale(p)}</small>
- <div class="line">Quantidade<div class="step"><button aria-label="Diminuir">−</button><input aria-label="Quantidade" type="number" min="1" max="99999" value="1"><button aria-label="Aumentar">+</button></div></div>
+ <div id="unitPrice"></div>
+ <div class="line">Quantidade<div class="step"></div></div>
  <div class="line" aria-live="polite"><span id="tier"></span><b class="price" id="total"></b></div>
- <small>Envie a mensagem pelo WhatsApp para confirmar o valor${p.personalizar?', a personalização':''} e o frete.</small>
- <button class="pill outline" id="copy">Copiar pedido</button><a class="pill purple" id="contact" target="_blank" rel="noopener">${icon('whatsapp')} Pedir pelo WhatsApp</a>
- </div></div>`
- const images=pictures(p)
- if(images.length>1){
-  const strip=$('#photos')
-  function display(index){
-   $('#mainPhoto').replaceChildren(photo(p,index))
-   Array.from(strip.children).forEach((button,i)=>button.setAttribute('aria-pressed',i===index))
-  }
-  images.forEach((name,i)=>{
-   const button=document.createElement('button')
-   button.setAttribute('aria-label',`Foto ${i+1} de ${images.length}`)
-   button.append(photo(p,i))
-   button.onclick=()=>display(i)
-   strip.append(button)
-  })
-  display(0)
- }else $('#mainPhoto').append(photo(p))
- const input=$('.step input'),copy=$('#copy')
- let message
- function calc(){
-  const qty=Math.min(99999,Math.max(1,Math.floor(Number(input.value)||1)))
-  if(input.value!=='')input.value=qty
-  const bulk=qty>=p.minimo,total=money(qty*(bulk?p.atacado:p.preco))
-  $('#tier').textContent=bulk?'Subtotal no atacado':'Subtotal no varejo'
-  $('#total').textContent=total
-  message=`Olá, Criaê! Tenho interesse em ${qty} un. de ${p.nome} (${total}). ${p.personalizar?'Quero consultar a personalização. ':''}Podem confirmar o valor e a entrega?`
-  $('#contact').href=whatsapp+'?text='+encodeURIComponent(message)
-  copy.textContent='Copiar pedido'
-  $('#manual')?.remove()
+ <button class="pill lime" id="add">${icon('cart')} Adicionar ao carrinho</button>
+ ${actions}</div></div>`
+ gallery(p)
+ let quantity=1
+ refreshDetails=()=>{
+  $('#unitPrice').innerHTML=prices(p)+'<small>'+wholesale(p)+'</small><small>'+saleEnd(p)+'</small>'
+  $('#tier').textContent='Subtotal · '+valor(p,quantity).tipo
+  order([[p,quantity]])
  }
- input.oninput=calc
- input.onblur=()=>{if(!input.value)input.value=1}
- $('.step button').onclick=()=>{input.value--;calc()}
- $('.step button:last-child').onclick=()=>{input.value++;calc()}
- calc()
- copy.onclick=async()=>{
-  try{await navigator.clipboard.writeText(message);copy.textContent='Pedido copiado!'}
-  catch{const field=$('#manual')||document.createElement('textarea');field.id='manual';field.style.width='100%';field.value=message;copy.after(field);field.select();copy.textContent='Selecione e copie o texto abaixo'}
+ step($('.step'),quantity,n=>{quantity=n;refreshDetails()})
+ $('#add').onclick=()=>{
+  cart.set(p,limit((cart.get(p)||0)+quantity))
+  saveCart()
+  showCart()
  }
- dialog.showModal()
+ refreshDetails()
+ openDialog(p.nome)
 }
+function showCart(){
+ const content=$('#content')
+ content.innerHTML=`<section class="pad basket"><h2>Meu carrinho</h2><div id="items"></div>
+ ${cart.size?`<div class="line"><strong>Subtotal</strong><b class="price" id="total" aria-live="polite"></b></div>
+ <small>Frete e personalizações serão confirmados no WhatsApp.</small>${actions}`:'<p>Seu carrinho está vazio.</p>'}
+ <button class="pill outline" id="continue">Continuar comprando</button></section>`
+ $('#continue').onclick=()=>{dialog.close();$('#catalogo').scrollIntoView()}
+ const rows=[]
+ for(const [p,qty] of cart){
+  const row=document.createElement('div')
+  row.className='item'
+  row.innerHTML=`<div class="itemPhoto"></div><div><strong>${escapeHTML(p.nome)}</strong><small></small>
+  <button class="remove">Remover</button></div><div class="step"></div><b></b>`
+  row.querySelector('.itemPhoto').append(photo(p))
+  row.querySelector('.remove').onclick=()=>{cart.delete(p);saveCart();showCart()}
+  step(row.querySelector('.step'),qty,n=>{cart.set(p,n);saveCart();refreshDetails()})
+  $('#items').append(row)
+  rows.push(()=>{
+   const cost=valor(p,cart.get(p))
+   row.querySelector('small').textContent=brl(cost.unidade)+' cada · '+cost.tipo
+   row.querySelector('b').textContent=brl(cost.total)
+  })
+ }
+ refreshDetails=()=>{rows.forEach(update=>update());if(cart.size)order([...cart])}
+ refreshDetails()
+ openDialog('Meu carrinho')
+}
+$('#cart').onclick=showCart
+saveCart()
 select(0)
-
+produtosUI.observar(products,()=>{
+ render()
+ if(dialog.open)refreshDetails()
+})
 function setupBanner(){
  const art=$('.art')
  const slides=(loja.banners||[]).filter(driveImages.valid)
