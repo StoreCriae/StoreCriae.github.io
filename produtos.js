@@ -35,5 +35,31 @@ window.produtosUI = (() => {
   agendar()
   return agendar
  }
- return {oferta,valor,listar,observar}
+ // Catálogos antigos têm apenas o nome da coleção em cada produto.
+ function completar(loja){
+  loja.sobre ??= "Somos uma loja 100% online de produtos em impressão 3D. Criamos peças avulsas, coleções e presentes personalizados com seu nome ou sua marca."
+  loja.duvidas ??= [
+  {
+    "pergunta": "Como fazer um pedido?",
+    "resposta": "Abra o produto, escolha a quantidade e toque em “Pedir pelo WhatsApp” ou adicione as peças ao carrinho e envie o pedido completo. Envie a mensagem pronta para confirmar disponibilidade, entrega e pagamento."
+  },
+  {
+    "pergunta": "Como funciona o atacado?",
+    "resposta": "Cada produto tem uma quantidade mínima. Ao atingir essa quantidade do mesmo item, o preço de atacado vale para todas as unidades. Se houver promoção, aplicamos o menor preço disponível, sem acumular descontos."
+  },
+  {
+    "pergunta": "Posso incluir um nome ou logo?",
+    "resposta": "Escolha um item em Personalizáveis e informe o nome ou envie a arte pelo WhatsApp. Confirme o valor final antes de encomendar."
+  }
+]
+  loja.colecoes ??= []
+  const nomes=new Set(loja.colecoes.map(c=>c.nome))
+  for(const p of loja.produtos){
+   if(p.colecao&&!nomes.has(p.colecao)){
+    loja.colecoes.push({nome:p.colecao,descricao:'',fotos:[]})
+    nomes.add(p.colecao)
+   }
+  }
+ }
+ return {oferta,valor,listar,observar,completar}
 })()
