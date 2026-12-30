@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Criaê | Produtos em impressão 3D</title>
+<script>
+let theme = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
+try { theme = localStorage.getItem('criae-theme') || theme } catch {}
+document.documentElement.dataset.theme = theme
+</script>
+<link rel="stylesheet" href="estilo.css">
+<script defer src="catalogo.js"></script><script defer src="drive.js"></script><script defer src="site.js"></script>
+</head>
+<body id="inicio">
+<header><div class="wrap bar">
+<a href="#inicio"><img src="logo.png" width="151" alt="Criaê"></a>
+<nav><a href="#inicio">Início</a><a href="#catalogo">Catálogo</a><a href="#sobre">Sobre a Criaê</a><a href="#duvidas">Dúvidas</a></nav>
+<div class="actions"><button id="theme" aria-label="Alternar tema"></button><button id="saved" aria-label="Ver favoritos" title="Favoritos" data-icon="heart"></button><a class="pill purple" data-social="whatsapp" data-icon="whatsapp" aria-label="Falar pelo WhatsApp">WhatsApp</a><button id="menu" aria-label="Menu" aria-expanded="false" data-icon="menu"></button></div>
+</div></header>
+<main>
+<section class="hero"><div class="wrap scene">
+<div class="copy">
+<div class="eyebrow" data-icon="cube">IMPRESSÃO 3D</div>
+<h1>Ideias ganham<br><span>forma.</span><svg viewBox="0 0 80 75" fill="none" stroke="currentColor" stroke-width="8" stroke-linecap="round"><path d="M9 32L24 8M24 45L58 28M28 60L56 66"/></svg></h1>
+<p id="intro"></p>
+<a class="pill lime" href="#catalogo">Explorar catálogo <i data-icon="down"></i></a>
+</div>
+<div class="art" role="group" aria-label="Destaques da loja"><img id="banner" alt="">
+<svg viewBox="0 0 600 400" fill="none" stroke="white" stroke-width="3.8" stroke-linecap="round" aria-hidden="true">
+<path d="M2 65Q22 63 24 39Q26 62 45 64Q26 67 24 87Q21 66 2 65Z M487 64Q501 62 503 45Q505 62 520 64Q505 66 503 83Q500 66 487 64Z"/>
+<path stroke="#c0e229" d="M534 113l17-20m-9 35 30-9m-28 24 18 5"/>
+<path d="M10 259q-31 5-24 27c8 23 46-10 24-16s-37 38 6 63m-18-1 19 2-3-17"/>
+</svg>
+</div></div></section>
+<section class="wrap catalog" id="catalogo">
+<div class="title"><h2>Catálogo</h2><label class="search" data-icon="search"><input id="query" aria-label="Buscar produtos" placeholder="Buscar produtos..." type="search"></label></div>
+<div class="filters"><button data-icon="grid" aria-pressed="true">Todos</button><button data-icon="cube">Avulsos</button><button data-icon="layers">Coleções</button><button data-icon="spark">Personalizáveis</button></div>
+<div id="groups"></div><div id="grid" aria-live="polite"></div>
+</section>
+<section class="info"><div class="wrap columns">
+<div id="sobre"><h2>Sobre a Criaê</h2><p>Somos uma loja 100% online de produtos em impressão 3D. Criamos peças avulsas, coleções e presentes personalizados com seu nome ou sua marca.</p><p id="shipping"></p><a class="pill purple" data-social="whatsapp" data-icon="whatsapp" aria-label="Falar pelo WhatsApp">WhatsApp</a></div>
+<div id="duvidas"><h2>Dúvidas</h2>
+<details><summary>Como fazer um pedido?</summary>Abra o produto, escolha a quantidade e toque em “Pedir pelo WhatsApp”. Envie a mensagem pronta para confirmar disponibilidade, entrega e pagamento.</details>
+<details><summary>Como funciona o atacado?</summary>Cada produto tem uma quantidade mínima. Ao atingir essa quantidade do mesmo item, o preço de atacado vale para todas as unidades.</details>
+<details><summary>Posso incluir um nome ou logo?</summary>Escolha um item em Personalizáveis e informe o nome ou envie a arte pelo WhatsApp. Confirme o valor final antes de encomendar.</details>
+</div></div></section>
+</main>
+<footer class="wrap"><img src="logo.png" width="108" alt="Criaê"><a data-social="whatsapp">WhatsApp</a><a data-social="instagram">Instagram</a><a data-social="tiktok">TikTok</a><a data-social="facebook">Facebook</a></footer>
+<dialog><button class="close" aria-label="Fechar" data-icon="close"></button><div id="content"></div></dialog>
+</body></html>

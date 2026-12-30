@@ -1,0 +1,14 @@
+fotos-antigas/
+/painel-online/
+/editor.html
+/editor.js
+/config.js
+/calculadora.js
+/IdentidadeVisualCriae.pdf
+/LEIA-ME.txt
+/dragao-articulado.webp
+/loja/
+.env*
+*.pem
+*.key
+.clasprc.json
